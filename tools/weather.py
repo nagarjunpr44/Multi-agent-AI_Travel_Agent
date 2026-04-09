@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+
 import httpx
 from langchain_core.tools import tool
 from tenacity import retry, stop_after_attempt, wait_exponential
@@ -7,30 +9,6 @@ from tenacity import retry, stop_after_attempt, wait_exponential
 from config.settings import get_settings
 
 OWM_BASE = "https://api.openweathermap.org/data/2.5"
-
-
-def _mock_weather(city: str, days: int) -> dict:
-    import random
-    conditions = ["Sunny", "Partly Cloudy", "Clear", "Overcast", "Light Rain"]
-    forecast = []
-    from datetime import date, timedelta
-    for i in range(min(days, 7)):
-        day = date.today() + timedelta(days=i)
-        forecast.append({
-            "date": day.isoformat(),
-            "condition": conditions[i % len(conditions)],
-            "temp_high_c": round(18 + i * 1.5, 1),
-            "temp_low_c": round(12 + i * 0.8, 1),
-            "humidity_pct": 60 + i * 3,
-            "precip_mm": round(i * 1.2, 1),
-        })
-    return {
-        "city": city,
-        "country": "N/A",
-        "forecast": forecast,
-        "summary": f"{city}: Mix of sun and clouds expected. Pleasant temperatures.",
-        "is_mock": True,
-    }
 
 
 @retry(
@@ -112,12 +90,10 @@ async def get_weather_tool(city: str, forecast_days: int = 5) -> str:
         JSON string with weather forecast and summary
     """
     s = get_settings()
-    if s.app.mock_fallback or not s.apis.openweathermap_api_key:
-        return str(_mock_weather(city, forecast_days))
+    if not s.apis.openweathermap_api_key:
+        raise RuntimeError("OpenWeatherMap API key is required for weather lookup")
     try:
         result = await _fetch_owm_weather(city, forecast_days)
-        return str(result)
+        return json.dumps(result)
     except Exception as exc:
-        result = _mock_weather(city, forecast_days)
-        result["source"] = f"mock_fallback:{type(exc).__name__}"
-        return str(result)
+        raise RuntimeError(f"Weather lookup failed: {exc}") from exc

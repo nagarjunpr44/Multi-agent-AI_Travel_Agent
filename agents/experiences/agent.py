@@ -70,12 +70,6 @@ async def experiences_node(state: TravelState) -> dict:
             except Exception:
                 pass
 
-    # Only backfill if we got ZERO results (complete API failure)
-    if len(all_experiences) == 0:
-        from tools.places import _mock_places
-        for cat in categories:
-            all_experiences.extend(_mock_places(city, cat, keywords[cat]))
-
     duration_ms = round((time.monotonic() - t0) * 1000)
     timings = dict(state.get("agent_timings", {}))
     timings[agent_name] = duration_ms

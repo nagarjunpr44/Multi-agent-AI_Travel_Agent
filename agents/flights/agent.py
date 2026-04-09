@@ -77,8 +77,14 @@ async def flights_node(state: TravelState) -> dict:
             destination=dest[:3].upper() or "NRT",
             departure_date=departure_date or "2026-06-01",
         )
-        from tools.flights import _mock_flights
-        flight_result = _mock_flights(params)
+        flight_result = FlightSearchResult(
+            params=params,
+            options=[],
+            cheapest_usd=None,
+            fastest_minutes=None,
+            source="tool_output_parse_error",
+            is_mock=False,
+        )
 
     duration_ms = round((time.monotonic() - t0) * 1000)
     timings = dict(state.get("agent_timings", {}))

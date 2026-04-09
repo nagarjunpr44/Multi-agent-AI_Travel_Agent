@@ -8,28 +8,6 @@ from langchain_core.tools import tool
 from config.settings import get_settings
 
 
-def _mock_research(query: str) -> dict:
-    return {
-        "query": query,
-        "results": [
-            {
-                "title": f"Comprehensive Guide: {query}",
-                "url": "https://example.com/travel-guide",
-                "content": f"Detailed information about {query}. This destination offers rich cultural experiences, excellent cuisine, and diverse landscapes. Best visited during spring and autumn. Visa requirements vary by nationality.",
-                "score": 0.95,
-            },
-            {
-                "title": f"Travel Tips for {query}",
-                "url": "https://example.com/tips",
-                "content": f"Top tips for visiting {query}: Book accommodation early during peak season, use public transport, try local street food, and respect cultural customs.",
-                "score": 0.88,
-            },
-        ],
-        "summary": f"Research results for: {query}. Multiple sources confirm this is a popular and recommended destination.",
-        "is_mock": True,
-    }
-
-
 @tool
 async def web_research_tool(query: str, search_depth: str = "basic") -> str:
     """Search the web for up-to-date travel information.
@@ -42,8 +20,8 @@ async def web_research_tool(query: str, search_depth: str = "basic") -> str:
         JSON with search results and a synthesized summary
     """
     s = get_settings()
-    if s.app.mock_fallback or not s.apis.tavily_api_key:
-        return json.dumps(_mock_research(query))
+    if not s.apis.tavily_api_key:
+        raise RuntimeError("Tavily API key is required for web research")
 
     try:
         # Use the official langchain-tavily integration — built for agent tool loops
@@ -87,6 +65,4 @@ async def web_research_tool(query: str, search_depth: str = "basic") -> str:
         })
 
     except Exception as exc:
-        result = _mock_research(query)
-        result["error"] = str(exc)
-        return json.dumps(result)
+        raise RuntimeError(f"Web research failed: {exc}") from exc

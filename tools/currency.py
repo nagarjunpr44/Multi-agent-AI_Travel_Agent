@@ -8,28 +8,6 @@ from tenacity import retry, stop_after_attempt, wait_exponential
 
 from config.settings import get_settings
 
-MOCK_RATES = {
-    "USD": 1.0,
-    "EUR": 0.92,
-    "GBP": 0.79,
-    "JPY": 149.50,
-    "AUD": 1.53,
-    "CAD": 1.36,
-    "CHF": 0.88,
-    "CNY": 7.24,
-    "INR": 83.12,
-    "BRL": 4.97,
-    "MXN": 17.15,
-    "SGD": 1.34,
-    "THB": 35.80,
-    "MYR": 4.72,
-    "IDR": 15750.0,
-    "VND": 24500.0,
-    "HKD": 7.82,
-    "KRW": 1325.0,
-    "TRY": 32.14,
-}
-
 
 @retry(
     stop=stop_after_attempt(2),
@@ -65,15 +43,13 @@ async def convert_currency_tool(
     to_currency = to_currency.upper()
     s = get_settings()
 
-    rates = MOCK_RATES.copy()
-    is_mock = True
+    if not s.apis.exchange_rates_api_key:
+        raise RuntimeError("Open Exchange Rates API key is required for currency conversion")
 
-    if not s.app.mock_fallback and s.apis.exchange_rates_api_key:
-        try:
-            rates = await _fetch_live_rates("USD", s.apis.exchange_rates_api_key)
-            is_mock = False
-        except Exception:
-            pass  # fall back to mock rates
+    try:
+        rates = await _fetch_live_rates("USD", s.apis.exchange_rates_api_key)
+    except Exception as exc:
+        raise RuntimeError(f"Currency conversion failed: {exc}") from exc
 
     # Convert via USD as base
     from_rate = rates.get(from_currency, 1.0)
@@ -91,5 +67,5 @@ async def convert_currency_tool(
         "converted_amount": converted,
         "exchange_rate": rate,
         "1_usd_equals": {to_currency: rates.get(to_currency, 1.0)},
-        "is_mock": is_mock,
+        "is_mock": False,
     })

@@ -11,19 +11,6 @@ from config.settings import get_settings
 MAPS_BASE = "https://maps.googleapis.com/maps/api/distancematrix/json"
 
 
-def _mock_distance(origin: str, destination: str, mode: str) -> dict:
-    minutes_map = {"walking": 25, "transit": 18, "driving": 12}
-    duration_min = minutes_map.get(mode, 20)
-    return {
-        "origin": origin,
-        "destination": destination,
-        "mode": mode,
-        "distance_km": round(duration_min * 0.8, 1),
-        "duration_minutes": duration_min,
-        "is_mock": True,
-    }
-
-
 @retry(
     stop=stop_after_attempt(2),
     wait=wait_exponential(multiplier=1, min=1, max=10),
@@ -78,12 +65,10 @@ async def get_travel_distance_tool(
         JSON with distance_km and duration_minutes
     """
     s = get_settings()
-    if s.app.mock_fallback or not s.apis.google_maps_api_key:
-        return json.dumps(_mock_distance(origin, destination, mode))
+    if not s.apis.google_maps_api_key:
+        raise RuntimeError("Google Maps API key is required for travel distance lookup")
     try:
         result = await _fetch_google_distance(origin, destination, mode, s.apis.google_maps_api_key)
         return json.dumps(result)
     except Exception as exc:
-        result = _mock_distance(origin, destination, mode)
-        result["error"] = str(exc)
-        return json.dumps(result)
+        raise RuntimeError(f"Travel distance lookup failed: {exc}") from exc
