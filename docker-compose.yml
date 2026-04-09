@@ -56,12 +56,11 @@ services:
       # Set your API keys via .env file or environment
       OPENAI_API_KEY: ${OPENAI_API_KEY}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-      AMADEUS_CLIENT_ID: ${AMADEUS_CLIENT_ID:-}
-      AMADEUS_CLIENT_SECRET: ${AMADEUS_CLIENT_SECRET:-}
+      AMADEUS_API_KEY: ${AMADEUS_API_KEY:-}
+      AMADEUS_API_SECRET: ${AMADEUS_API_SECRET:-}
       TAVILY_API_KEY: ${TAVILY_API_KEY:-}
       OPENWEATHERMAP_API_KEY: ${OPENWEATHERMAP_API_KEY:-}
       FOURSQUARE_API_KEY: ${FOURSQUARE_API_KEY:-}
-      MOCK_FALLBACK: ${MOCK_FALLBACK:-true}
       HITL_ENABLED: ${HITL_ENABLED:-false}
     depends_on:
       postgres:
@@ -85,7 +84,7 @@ services:
       - "8501:8501"
     environment:
       API_URL: http://api:8000
-    command: ["streamlit", "run", "web_ui/app.py", "--server.port=8501", "--server.address=0.0.0.0"]
+    command: ["streamlit", "run", "ui/app.py", "--server.port=8501", "--server.address=0.0.0.0"]
     depends_on:
       - api
 

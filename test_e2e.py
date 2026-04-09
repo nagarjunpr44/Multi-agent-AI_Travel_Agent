@@ -15,7 +15,6 @@ import textwrap
 from typing import Any
 
 # ── Environment (no external services needed) ──────────────────────────────
-os.environ.setdefault("MOCK_FALLBACK", "false")   # use real APIs
 os.environ.setdefault("DATABASE_URL", "")          # MemorySaver
 os.environ.setdefault("CHROMA_HOST", "embedded")
 

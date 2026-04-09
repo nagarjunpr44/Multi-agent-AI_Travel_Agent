@@ -1,6 +1,6 @@
 """
 Standalone smoke test — runs the full LangGraph pipeline without Postgres/Redis.
-Uses MemorySaver + MOCK_FALLBACK so zero services needed.
+Uses MemorySaver checkpointing and real API-backed tools.
 
 Run:
   python test_agent.py
@@ -10,8 +10,7 @@ from __future__ import annotations
 import asyncio
 import os
 
-# Force mock mode + in-memory checkpointer BEFORE any imports
-os.environ.setdefault("MOCK_FALLBACK", "true")
+# In-memory checkpointer; external API keys must be configured in env/.env
 os.environ.setdefault("DATABASE_URL", "")          # triggers MemorySaver fallback
 os.environ.setdefault("CHECKPOINT_DB_URL", "")
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")  # won't be used
