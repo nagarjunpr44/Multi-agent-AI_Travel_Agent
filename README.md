@@ -300,7 +300,7 @@ Overall score is the average. **Pass threshold = 0.75**. If failed, provides spe
 **Model:** `gpt-4o-mini` (temperature 0.0)
 **Output:** `BookingResult`
 
-HITL interrupt point. In **autonomous mode**, proceeds directly with mock booking confirmation. In **HITL mode**, the graph pauses before this node; the user reviews the plan via the API and approves/rejects. Generates a booking reference, confirms flight/hotel selections, and stamps total charged amount.
+HITL interrupt point. In **autonomous mode**, prepares a booking-ready package directly. In **HITL mode**, the graph pauses before this node; the user reviews the plan via the API and approves/rejects. Generates a booking reference, confirms flight/hotel selections, and returns next-step booking instructions.
 
 ### 10. Memory Agents (Load & Save)
 **File:** `agents/memory/agent.py`
@@ -313,7 +313,7 @@ HITL interrupt point. In **autonomous mode**, proceeds directly with mock bookin
 
 ## Tools
 
-All tools are LangChain `@tool`-decorated async functions registered in a central `ToolRegistry` (`tools/registry.py`). Each tool has automatic retry with exponential backoff via `tenacity`. Every tool falls back to mock data when `MOCK_FALLBACK=true` or when the real API key is missing.
+All tools are LangChain `@tool`-decorated async functions registered in a central `ToolRegistry` (`tools/registry.py`). Each tool has automatic retry with exponential backoff via `tenacity`. Tools now require valid API credentials and return explicit errors when providers are unavailable.
 
 | Tool | File | API | Description |
 |---|---|---|---|
@@ -501,7 +501,6 @@ CHROMA_PORT=8001
 
 # ── App Settings ─────────────────────────────────────
 APP_ENV=development                  # development | production
-MOCK_FALLBACK=false                  # true = use mock data for all tools
 HITL_ENABLED=false                   # true = pause before booking
 MAX_REVISION_CYCLES=2
 VALIDATOR_PASS_THRESHOLD=0.75
@@ -571,8 +570,8 @@ uv sync --dev
 # 3. Configure environment
 cp .env.example .env   # Edit with your API keys
 
-# 4. Run the smoke test (no external services needed)
-MOCK_FALLBACK=true uv run python test_agent.py
+# 4. Run the smoke test (requires API keys in .env)
+uv run python test_agent.py
 
 # 5. Start the API server
 uv run python main.py
@@ -605,8 +604,8 @@ docker compose up --build
 ### Running Tests
 
 ```bash
-# Smoke test (mock mode, no services needed)
-MOCK_FALLBACK=true uv run python test_agent.py
+# Smoke test (requires API keys in .env)
+uv run python test_agent.py
 
 # End-to-end test (uses real APIs if configured)
 uv run python test_e2e.py
