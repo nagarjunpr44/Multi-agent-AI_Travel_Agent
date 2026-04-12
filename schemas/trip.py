@@ -61,6 +61,7 @@ class TripStatus(str, Enum):
     QUEUED = "queued"
     RUNNING = "running"
     PAUSED_HITL = "paused_hitl"
+    NEEDS_CLARIFICATION = "needs_clarification"
     COMPLETE = "complete"
     FAILED = "failed"
 

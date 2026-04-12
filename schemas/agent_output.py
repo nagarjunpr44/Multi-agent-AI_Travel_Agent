@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import datetime, timezone
+from enum import Enum
 from typing import Any
 
 from pydantic import BaseModel, Field, model_validator
@@ -10,6 +12,21 @@ class ToolError(BaseModel):
     error_code: str
     message: str
     is_recoverable: bool = True
+
+
+class ErrorSeverity(str, Enum):
+    RECOVERABLE = "recoverable"
+    FATAL = "fatal"
+
+
+class ErrorRecord(BaseModel):
+    source: str
+    code: str
+    message: str
+    severity: ErrorSeverity = ErrorSeverity.RECOVERABLE
+    recoverable: bool = True
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    details: dict[str, Any] = Field(default_factory=dict)
 
 
 class SupervisorPlan(BaseModel):

@@ -48,13 +48,20 @@ class TravelState(TypedDict):
     human_feedback: str | None
     human_approved: bool | None
 
+    # ── Clarification gate ───────────────────────────────────────────────────
+    needs_clarification: bool | None
+    clarification_questions: list[str]
+
     # ── Revision feedback (set by validator on failure, consumed by itinerary) ─
     revision_feedback: str | None
 
     # ── Control flow ─────────────────────────────────────────────────────────
     revision_count: int
-    status: str   # queued | running | paused_hitl | complete | failed
-    errors: Annotated[list[dict], operator.add]
+    status: str   # queued | running | paused_hitl | needs_clarification | complete | failed
+    errors: Annotated[list[dict], operator.add]  # structured ErrorRecord dicts
 
     # ── Observability ────────────────────────────────────────────────────────
     agent_timings: Annotated[dict[str, float], _merge_dicts]   # agent_name → duration_ms
+
+    # ── Presentation layer output ───────────────────────────────────────────
+    final_output: dict | None

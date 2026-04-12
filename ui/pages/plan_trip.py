@@ -306,8 +306,25 @@ def _render_results(trip: Any) -> str:
 
     trip = _coerce_dict(trip)
     raw_state = _coerce_dict(trip.get("raw_state"))
+    final_output = _coerce_dict(raw_state.get("final_output"))
+    status = str(trip.get("status") or raw_state.get("status") or final_output.get("status") or "")
 
     parts: list[str] = []
+    if status == "needs_clarification":
+        parts.append("## ℹ️ Need A Few More Trip Details\n")
+        questions = (
+            final_output.get("clarification_questions")
+            or raw_state.get("clarification_questions")
+            or []
+        )
+        if questions:
+            parts.append("Please provide the following so planning can continue:\n")
+            for q in questions:
+                parts.append(f"- {q}")
+        else:
+            parts.append("Please provide destination, travel dates (or duration), and total budget.\n")
+        return "\n".join(parts)
+
     parts.append("## 🎉 Your Trip is Ready!\n")
 
     # --- Itinerary ---

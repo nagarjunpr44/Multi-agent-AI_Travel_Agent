@@ -70,7 +70,7 @@ async def memory_save_node(state: TravelState) -> dict:
     except Exception as exc:
         logger.warning("Memory save failed (non-fatal): %s", exc)
 
-    return {"status": "completed"}
+    return {"status": "complete"}
 
 
 def _build_trip_summary(

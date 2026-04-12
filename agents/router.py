@@ -39,6 +39,19 @@ def route_after_supervisor(state: TravelState) -> list[Send]:
     return [Send(node_name, state) for node_name in node_names]
 
 
+def route_after_clarification(state: TravelState) -> str | list[Send]:
+    """
+    Route after clarification gate.
+
+    - If clarification is required, skip expensive planning nodes and finalize.
+    - Otherwise, fan out to the supervisor-selected parallel agents.
+    """
+    if state.get("needs_clarification"):
+        return "finalize_node"
+
+    return route_after_supervisor(state)
+
+
 # ---------------------------------------------------------------------------
 # Edge: validator → itinerary (revision loop) or booking
 # ---------------------------------------------------------------------------

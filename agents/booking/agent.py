@@ -77,7 +77,7 @@ async def booking_node(state: TravelState) -> dict:
 
     return {
         "booking_result": result.model_dump(),
-        "status": "completed",
+        "status": "complete",
         "agent_timings": timings,
     }
 

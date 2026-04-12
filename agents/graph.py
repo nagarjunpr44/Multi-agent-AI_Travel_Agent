@@ -7,7 +7,8 @@ Architecture:
   START
     └─ memory_load
          └─ supervisor_node
-              └─ [Send() fan-out] ──────────────────────────────────────────┐
+                            └─ clarification_node
+                                     └─ [Send() fan-out] ───────────────────────────────┐
                    ├─ research_node  ──────────────────────────────────────┐│
                    ├─ flights_node   ──────────────────────────────────────┤│
                    ├─ hotels_node    ──────────────────────────────────────┤│
@@ -28,6 +29,8 @@ Architecture:
                              │
                        memory_save
                              │
+                         finalize_node
+                             │
                            END
 """
 
@@ -41,13 +44,15 @@ from langgraph.types import RetryPolicy
 
 from agents.booking.agent import booking_node
 from agents.budget.agent import budget_node
+from agents.clarification.agent import clarification_node
 from agents.experiences.agent import experiences_node
+from agents.finalizer.agent import finalizer_node
 from agents.flights.agent import flights_node
 from agents.hotels.agent import hotels_node
 from agents.itinerary.agent import itinerary_node
 from agents.memory.agent import memory_load_node, memory_save_node
 from agents.research.agent import research_node
-from agents.router import route_after_supervisor, route_after_validator
+from agents.router import route_after_clarification, route_after_validator
 from agents.state import TravelState
 from agents.supervisor.agent import supervisor_node
 from agents.validator.agent import validator_node
@@ -71,6 +76,7 @@ def _build_graph(checkpointer: Any) -> Any:
     # ── Node registration ──────────────────────────────────────────────────
     builder.add_node("memory_load", memory_load_node)
     builder.add_node("supervisor_node", supervisor_node)
+    builder.add_node("clarification_node", clarification_node)
 
     # Parallel nodes get retry policies for transient failures
     builder.add_node("research_node", research_node, retry_policy=_PARALLEL_RETRY)
@@ -83,10 +89,12 @@ def _build_graph(checkpointer: Any) -> Any:
     builder.add_node("validator_node", validator_node)
     builder.add_node("booking_node", booking_node)
     builder.add_node("memory_save", memory_save_node)
+    builder.add_node("finalize_node", finalizer_node)
 
     # ── Static edges ───────────────────────────────────────────────────────
     builder.add_edge(START, "memory_load")
     builder.add_edge("memory_load", "supervisor_node")
+    builder.add_edge("supervisor_node", "clarification_node")
 
     # All four parallel nodes converge at budget_node (LangGraph waits for all)
     for parallel_node in ("research_node", "flights_node", "hotels_node", "experiences_node"):
@@ -97,14 +105,17 @@ def _build_graph(checkpointer: Any) -> Any:
 
     # Booking always proceeds to memory save — static edge, no branching needed
     builder.add_edge("booking_node", "memory_save")
-    builder.add_edge("memory_save", END)
+    builder.add_edge("memory_save", "finalize_node")
+    builder.add_edge("finalize_node", END)
 
     # ── Conditional edges ──────────────────────────────────────────────────
-    # Supervisor → parallel fan-out via Send()
+    # Clarification gate → either finalize directly or parallel fan-out via Send()
     builder.add_conditional_edges(
-        "supervisor_node",
-        route_after_supervisor,
-        # path_map not needed when returning Send() objects
+        "clarification_node",
+        route_after_clarification,
+        {
+            "finalize_node": "finalize_node",
+        },
     )
 
     # Validator → itinerary revision loop (targeted re-plan) or booking

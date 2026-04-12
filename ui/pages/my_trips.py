@@ -35,10 +35,12 @@ def render() -> None:
 
         status_emoji = {
             "completed": "✅",
+            "complete": "✅",
             "running": "⏳",
             "pending": "🕒",
             "rejected": "❌",
             "awaiting_approval": "👤",
+            "needs_clarification": "❓",
         }.get(status, "❓")
 
         with st.expander(f"{status_emoji} {query[:80]}... — {created[:10] if created else 'N/A'}"):
